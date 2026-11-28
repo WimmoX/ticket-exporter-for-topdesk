@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <title>TOPdesk Markdown Export</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <strong>TOPdesk → Markdown</strong>
+    <span id="ticket" class="muted"></span>
+  </header>
+
+  <fieldset>
+    <label><input type="checkbox" id="hideInternal"> Interne notities weglaten</label>
+    <label><input type="checkbox" id="maskSecrets" checked> Wachtwoorden en pincodes maskeren</label>
+    <label><input type="checkbox" id="shortenLinks" checked> Lange (tracking)links inkorten</label>
+    <label><input type="checkbox" id="includeAttachments" checked> Bijlagen vermelden</label>
+    <label><input type="checkbox" id="newestFirst"> Nieuwste eerst</label>
+  </fieldset>
+
+  <textarea id="output" spellcheck="false" placeholder="Bezig met ophalen…" readonly></textarea>
+
+  <div class="buttons">
+    <button id="copy" disabled>Kopiëren</button>
+    <button id="download" disabled>Download .md</button>
+  </div>
+  <p id="status" class="muted" role="status"></p>
+
+  <script src="popup.js"></script>
+</body>
+</html>

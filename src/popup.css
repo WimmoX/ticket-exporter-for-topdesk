@@ -1,0 +1,10 @@
+:root { color-scheme: light dark; --accent: #0a7ea4; }
+body { font: 13px/1.4 system-ui, sans-serif; width: 480px; margin: 0; padding: 12px; }
+header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+fieldset { border: none; padding: 0; margin: 0 0 8px; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+textarea { width: 100%; box-sizing: border-box; height: 300px; font: 12px/1.4 ui-monospace, Menlo, monospace; }
+.buttons { display: flex; gap: 8px; margin-top: 8px; }
+button { flex: 1; padding: 6px; border: 1px solid var(--accent); background: var(--accent); color: #fff; border-radius: 4px; cursor: pointer; }
+button:disabled { opacity: .5; cursor: default; }
+.muted { color: GrayText; }
+.error { color: #c0392b; }

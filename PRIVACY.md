@@ -29,7 +29,7 @@ Als je op het extensie-icoon klikt in een Topdesk-tab, leest de extensie het geo
 | `storage` | Je instellingen onthouden |
 
 ### Contact
-Vragen of problemen: open een issue op [github.com/WimmoX/topdesk-ticket-exporter](https://github.com/WimmoX/topdesk-ticket-exporter/issues).
+Vragen of problemen: open een issue op [github.com/WimmoX/ticket-exporter-for-topdesk](https://github.com/WimmoX/ticket-exporter-for-topdesk/issues).
 
 Deze extensie is niet verbonden aan Topdesk.
 
@@ -58,6 +58,6 @@ When you click the extension icon in a Topdesk tab, the extension reads the open
 | `storage` | Remember your settings |
 
 ### Contact
-Questions or problems: open an issue at [github.com/WimmoX/topdesk-ticket-exporter](https://github.com/WimmoX/topdesk-ticket-exporter/issues).
+Questions or problems: open an issue at [github.com/WimmoX/ticket-exporter-for-topdesk](https://github.com/WimmoX/ticket-exporter-for-topdesk/issues).
 
 This extension is not affiliated with Topdesk.

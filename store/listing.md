@@ -38,7 +38,7 @@ De extensie leest alleen, verandert niets in Topdesk en stuurt niets naar buiten
 
 Werkt met meldingen (I…) en wijzigingen (W…). Je Topdesk-account heeft toegang tot de REST API nodig.
 
-Open source: https://github.com/WimmoX/topdesk-ticket-exporter
+Open source: https://github.com/WimmoX/ticket-exporter-for-topdesk
 
 Deze extensie is niet verbonden aan, gesponsord door of goedgekeurd door Topdesk.
 ```
@@ -67,7 +67,7 @@ The extension only reads, never changes anything in Topdesk and sends nothing an
 
 Works with incidents (I…) and changes (W…). Your Topdesk account needs access to the REST API. The interface is in Dutch.
 
-Open source: https://github.com/WimmoX/topdesk-ticket-exporter
+Open source: https://github.com/WimmoX/ticket-exporter-for-topdesk
 
 This extension is not affiliated with, sponsored or endorsed by Topdesk.
 ```
@@ -76,8 +76,8 @@ This extension is not affiliated with, sponsored or endorsed by Topdesk.
 - Store-icoon 128×128: `icons/icon128.png` (nog een placeholder)
 - Screenshots 1280×800: `store/screenshots/1-popup.png` en `store/screenshots/2-resultaat.png`
 
-**Homepage-URL:** https://github.com/WimmoX/topdesk-ticket-exporter
-**Support-URL:** https://github.com/WimmoX/topdesk-ticket-exporter/issues
+**Homepage-URL:** https://github.com/WimmoX/ticket-exporter-for-topdesk
+**Support-URL:** https://github.com/WimmoX/ticket-exporter-for-topdesk/issues
 
 ## Tabblad "Privacy practices"
 
@@ -110,7 +110,7 @@ This extension is not affiliated with, sponsored or endorsed by Topdesk.
 
 **Privacy policy URL:**
 
-> https://github.com/WimmoX/topdesk-ticket-exporter/blob/main/PRIVACY.md
+> https://github.com/WimmoX/ticket-exporter-for-topdesk/blob/main/PRIVACY.md
 
 Werkt pas als de repo openbaar is.
 

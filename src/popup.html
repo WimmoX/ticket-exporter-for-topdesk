@@ -2,17 +2,17 @@
 <html lang="nl">
 <head>
   <meta charset="utf-8">
-  <title>TOPdesk Markdown Export</title>
+  <title>Ticket Exporter for Topdesk</title>
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
   <header>
-    <strong>TOPdesk → Markdown</strong>
-    <span id="ticket" class="muted"></span>
+    <div id="ticket" class="ticket-number">…</div>
+    <div id="title" class="ticket-title"></div>
   </header>
 
   <fieldset>
-    <label><input type="checkbox" id="hideInternal"> Interne notities weglaten</label>
+    <label><input type="checkbox" id="includeInternal"> Inclusief interne notities</label>
     <label><input type="checkbox" id="maskSecrets" checked> Wachtwoorden en pincodes maskeren</label>
     <label><input type="checkbox" id="shortenLinks" checked> Lange (tracking)links inkorten</label>
     <label><input type="checkbox" id="includeAttachments" checked> Bijlagen vermelden</label>
@@ -27,6 +27,9 @@
   </div>
   <p id="status" class="muted" role="status"></p>
 
+  <footer id="appname" class="muted">Ticket Exporter for Topdesk</footer>
+
+  <script src="md-render.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

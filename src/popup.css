@@ -1,6 +1,9 @@
 :root { color-scheme: light dark; --accent: #0a7ea4; }
 body { font: 13px/1.4 system-ui, sans-serif; width: 480px; margin: 0; padding: 12px; }
-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+header { margin-bottom: 10px; }
+.ticket-number { font-size: 18px; font-weight: 700; }
+.ticket-title { font-size: 14px; margin-top: 2px; }
+footer { margin-top: 10px; padding-top: 6px; border-top: 1px solid rgba(128,128,128,.25); font-size: 11px; text-align: right; }
 fieldset { border: none; padding: 0; margin: 0 0 8px; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
 textarea { width: 100%; box-sizing: border-box; height: 300px; font: 12px/1.4 ui-monospace, Menlo, monospace; }
 .buttons { display: flex; gap: 8px; margin-top: 8px; }

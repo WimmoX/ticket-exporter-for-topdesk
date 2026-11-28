@@ -1,6 +1,8 @@
-const OPTION_IDS = ['hideInternal', 'maskSecrets', 'shortenLinks', 'includeAttachments', 'newestFirst'];
+const OPTION_IDS = ['includeInternal', 'maskSecrets', 'shortenLinks', 'includeAttachments', 'newestFirst'];
 const $ = (id) => document.getElementById(id);
 let current = null;
+
+$('appname').textContent = `Ticket Exporter for Topdesk · v${chrome.runtime.getManifest().version}`;
 
 function setStatus(text, isError = false) {
   $('status').textContent = text;
@@ -30,17 +32,32 @@ async function run() {
     }
     current = result;
     $('ticket').textContent = result.number;
+    $('title').textContent = result.title || '';
     $('output').value = result.markdown;
     $('copy').disabled = $('download').disabled = false;
     setStatus('');
   } catch (e) {
-    setStatus('Dit werkt alleen op een geopende TOPdesk-pagina. ' + (e.message || e), true);
+    setStatus('Dit werkt alleen op een geopende Topdesk-pagina. ' + (e.message || e), true);
   }
 }
 
+// Put both versions on the clipboard: rich text for Gmail/Docs/Word, Markdown as plain text
+// for Markdown editors (or when pasting with Cmd/Ctrl+Shift+V).
 $('copy').addEventListener('click', async () => {
-  await navigator.clipboard.writeText($('output').value);
-  setStatus('Gekopieerd naar klembord.');
+  const md = $('output').value;
+  try {
+    const html = markdownToHtml(md); // eslint-disable-line no-undef
+    await navigator.clipboard.write([
+      new ClipboardItem({
+        'text/plain': new Blob([md], { type: 'text/plain' }),
+        'text/html': new Blob([html], { type: 'text/html' }),
+      }),
+    ]);
+    setStatus('Gekopieerd. Plakt opgemaakt in Gmail/Docs; ⌘⇧V plakt de Markdown.');
+  } catch (e) {
+    await navigator.clipboard.writeText(md);
+    setStatus('Gekopieerd als Markdown (opgemaakt kopiëren lukte niet).');
+  }
 });
 
 $('download').addEventListener('click', () => {

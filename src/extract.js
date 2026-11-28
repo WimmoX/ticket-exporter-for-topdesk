@@ -1,11 +1,11 @@
-// Runs inside the TOPdesk tab (content-script world), injected on demand by the popup.
-// Reads the open ticket via the TOPdesk REST API using the user's own session.
-// Read-only: only GET requests, never changes anything in TOPdesk.
+// Runs inside the Topdesk tab (content-script world), injected on demand by the popup.
+// Reads the open ticket via the Topdesk REST API using the user's own session.
+// Read-only: only GET requests, never changes anything in Topdesk.
 
 /* exported tdExportTicket */
 async function tdExportTicket(opts = {}) {
   const options = {
-    hideInternal: false,   // leave out entries marked invisible for the caller
+    includeInternal: false, // include entries marked invisible for the caller
     maskSecrets: true,     // replace "Wachtwoord: xyz" etc. with a placeholder
     newestFirst: false,    // order of the progress trail
     includeAttachments: true,
@@ -35,7 +35,7 @@ async function tdExportTicket(opts = {}) {
   async function getJson(path) {
     const res = await fetch(path, { credentials: 'include', headers: { Accept: 'application/json' } });
     if (res.status === 204 || res.status === 404) return null;
-    if (!res.ok) throw new Error(`TOPdesk API ${res.status} op ${path.split('?')[0]}`);
+    if (!res.ok) throw new Error(`Topdesk API ${res.status} op ${path.split('?')[0]}`);
     return res.json();
   }
 
@@ -66,11 +66,19 @@ async function tdExportTicket(opts = {}) {
 
   // ---------- formatting helpers ----------
   const name = (o) => (o && (o.dynamicName || o.name)) || '';
+  // "Geldrop, Willem van" -> "Willem van Geldrop". Only for people, not groups or categories.
+  const person = (o) => {
+    const n = name(o);
+    const m = n.match(/^([^,]+),\s*(.+)$/);
+    return m ? `${m[2]} ${m[1]}` : n;
+  };
+  // Strip Markdown markers from captions so they can't break the surrounding italics.
+  const plain = (t) => String(t).replace(/\*/g, '').trim();
   const fmtDate = (s) => {
     if (!s) return '';
     const d = new Date(s);
     if (isNaN(d)) return s;
-    return d.toLocaleString('nl-NL', { dateStyle: 'short', timeStyle: 'short' });
+    return d.toLocaleString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
   };
 
   function maskSecrets(text) {
@@ -92,7 +100,7 @@ async function tdExportTicket(opts = {}) {
     return href;
   }
 
-  // Minimal HTML -> Markdown for TOPdesk memo fields (br, b, i, u, a, lists, p).
+  // Minimal HTML -> Markdown for Topdesk memo fields (br, b, i, u, a, lists, p).
   function htmlToMarkdown(html) {
     if (!html) return '';
     const doc = new DOMParser().parseFromString(`<div>${html}</div>`, 'text/html');
@@ -100,11 +108,29 @@ async function tdExportTicket(opts = {}) {
       if (node.nodeType === Node.TEXT_NODE) return node.nodeValue.replace(/\s+/g, ' ');
       if (node.nodeType !== Node.ELEMENT_NODE) return '';
       const kids = (c = ctx) => [...node.childNodes].map((n) => walk(n, c)).join('');
+      const lead = (s) => (/^\s/.test(s) ? ' ' : '');
+      const trail = (s) => (/\s$/.test(s) ? ' ' : '');
       switch (node.tagName) {
         case 'BR': return '\n';
         case 'P': case 'DIV': return `\n${kids()}\n`;
-        case 'B': case 'STRONG': { const t = kids(); return t.trim() ? `**${t.trim()}**` : t; }
-        case 'I': case 'EM': { const t = kids(); return t.trim() ? `*${t.trim()}*` : t; }
+        // Spaces just inside <b>/<em> ("<b>ip 1.2.3.4 </b>inloggen") must move outside the
+        // markers, not disappear, or words get glued together.
+        case 'B': case 'STRONG': {
+          const raw = kids();
+          const t = raw.trim();
+          return t ? `${lead(raw)}**${t}**${trail(raw)}` : raw;
+        }
+        case 'I': case 'EM': {
+          const raw = kids();
+          const t = raw.trim();
+          if (!t) return raw;
+          // Long italic passages in Topdesk are almost always quotes of earlier text:
+          // render them as a block quote on their own lines.
+          if (t.length > 80 || t.includes('\n')) {
+            return `\n\n${t.split('\n').map((l) => `> ${l.trim()}`).join('\n')}\n\n`;
+          }
+          return `${lead(raw)}*${t}*${trail(raw)}`;
+        }
         case 'U': return kids();
         case 'STYLE': case 'SCRIPT': case 'HEAD': return '';
         case 'A': {
@@ -129,12 +155,58 @@ async function tdExportTicket(opts = {}) {
       }
     }
     return walk(doc.body.firstChild, {})
+      .replace(/ {2,}/g, ' ')
       .replace(/[ \t]+\n/g, '\n')
+      .replace(/\n[ \t]+/g, '\n')
       .replace(/\n{3,}/g, '\n\n')
       .trim();
   }
 
-  const entryText = (e) => maskSecrets(e.memoText ? htmlToMarkdown(e.memoText) : (e.plainText || '').trim());
+  // Deep links as Topdesk itself builds them. I = incident (melding), W = change (wijziging).
+  function lookupLink(number) {
+    const value = number.replace(/ /g, '+');
+    return number.startsWith('W')
+      ? `${location.origin}/tas/secure/newchange?action=lookup&lookup=number&lookupValue=${value}`
+      : `${location.origin}/tas/secure/incident?action=lookup&lookup=naam&lookupValue=${value}`;
+  }
+
+  // Topdesk stores ticket references as plain text and only links them on screen; do the same.
+  // Existing Markdown links are left alone.
+  function linkTickets(md) {
+    return md.split(/(\[[^\]]*\]\([^)]*\))/).map((part, i) => (i % 2
+      ? part
+      : part.replace(/\b([IW]\d{4} \d{3,5})\b/g, (n) => `[${n}](${lookupLink(n)})`))).join('');
+  }
+
+  const entryText = (e) => linkTickets(maskSecrets(e.memoText ? htmlToMarkdown(e.memoText) : (e.plainText || '').trim()));
+
+  // Request forms come in as "Label\n- value" pairs with "-" for empty fields. Turn them into
+  // bold labels with the value below, and leave out empty fields. Free text is left alone.
+  function tidyForm(text) {
+    const lines = text.split('\n');
+    const isLabel = (i) => lines[i] && lines[i].trim() && !/^-(\s|$)/.test(lines[i]) &&
+      i + 1 < lines.length && /^-(\s|$)/.test(lines[i + 1]);
+    let pairs = 0;
+    for (let i = 0; i < lines.length; i++) if (isLabel(i)) pairs++;
+    if (pairs < 2) return text;
+    const out = [];
+    for (let i = 0; i < lines.length; i++) {
+      if (!isLabel(i)) { out.push(lines[i]); continue; }
+      const label = lines[i].trim();
+      const value = [];
+      let j = i + 1;
+      // The value runs until the next blank line or the next label.
+      while (j < lines.length && lines[j].trim() && !isLabel(j)) {
+        value.push(lines[j].replace(/^-\s?/, '').trim());
+        j++;
+      }
+      i = j - 1;
+      const v = value.filter(Boolean);
+      if (!v.length) continue; // empty field ("-")
+      out.push(`**${label}**`, ...v.map((l, k) => (k < v.length - 1 ? `${l}  ` : l)), '');
+    }
+    return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  }
 
   function table(rows) {
     const filled = rows.filter(([, v]) => v);
@@ -144,29 +216,47 @@ async function tdExportTicket(opts = {}) {
   }
 
   function trailSection(entries) {
-    let list = entries.filter((e) => !(options.hideInternal && e.invisibleForCaller));
+    let list = entries.filter((e) => options.includeInternal || !e.invisibleForCaller);
     if (!options.includeAttachments) list = list.filter((e) => e.type !== 'attachment');
     // Skip entries without any content (e.g. empty memo from an automatic import).
     list = list.filter((e) => e.type === 'attachment' || e.type === 'email' || entryText(e));
     list.sort((a, b) => new Date(a.entryDate || a.creationDate) - new Date(b.entryDate || b.creationDate));
     if (options.newestFirst) list.reverse();
     if (!list.length) return '';
-    const parts = list.map((e) => {
-      const who = name(e.operator) || name(e.person) || name(e.sender) || '';
-      const when = fmtDate(e.entryDate || e.creationDate);
-      const internal = e.invisibleForCaller ? ' · _intern_' : '';
-      if (e.type === 'attachment') {
-        return `### ${when}${who ? ` — ${who}` : ''}${internal}\n\n📎 Bijlage: ${e.fileName || 'bestand'}`;
+
+    // Group consecutive entries by the same person within 2 minutes (e.g. a note plus its
+    // attachment) under one header.
+    const whoOf = (e) => person(e.operator) || person(e.person) || name(e.sender) || '';
+    const timeOf = (e) => new Date(e.entryDate || e.creationDate).getTime();
+    const groups = [];
+    for (const e of list) {
+      const last = groups[groups.length - 1];
+      if (last && last.who === whoOf(e) && last.internal === !!e.invisibleForCaller &&
+          Math.abs(timeOf(e) - last.time) <= 2 * 60 * 1000) {
+        last.entries.push(e);
+      } else {
+        groups.push({ who: whoOf(e), internal: !!e.invisibleForCaller, time: timeOf(e),
+          when: fmtDate(e.entryDate || e.creationDate), entries: [e] });
       }
-      const label = e.type === 'email' ? `✉️ E-mail${e.title ? `: ${e.title}` : ''}\n\n` : '';
-      return `### ${when}${who ? ` — ${who}` : ''}${internal}\n\n${label}${entryText(e)}`;
+    }
+
+    const parts = groups.map((g) => {
+      // Date + person in bold italics: ***24 augustus 2026, 13:48 · Sem de Kort***
+      const header = `***${[g.when, g.who, g.internal ? 'intern' : ''].filter(Boolean).join(' · ')}***`;
+      // Text first, attachments last within a group.
+      const texts = g.entries.filter((e) => e.type !== 'attachment').map((e) => {
+        // Email and attachment captions are italic; the renderer also shows them a bit smaller.
+        const label = e.type === 'email' ? `*✉️ E-mail${e.title ? `: ${plain(e.title)}` : ''}*\n\n` : '';
+        return `${label}${entryText(e)}`.trim();
+      });
+      const files = g.entries.filter((e) => e.type === 'attachment')
+        .map((e) => `*📎 ${plain(e.fileName || 'bijlage')}*`);
+      return [header, ...texts, files.join('\n')].filter(Boolean).join('\n\n');
     });
-    return `## Voortgang\n\n${parts.join('\n\n')}`;
+    // Divider between blocks, like the Topdesk progress trail itself.
+    return `## Voortgang\n\n${parts.join('\n\n---\n\n')}`;
   }
 
-  function lookupLink(number) {
-    return `${location.origin}/tas/secure/incident?action=lookup&lookup=naam&lookupValue=${encodeURIComponent(number)}`;
-  }
 
   // ---------- incidents ----------
   async function exportIncident(inc) {
@@ -174,15 +264,15 @@ async function tdExportTicket(opts = {}) {
     // Incidents keep request/action as long text with its own history; the trail holds the same
     // entries split up, so prefer the trail and only fall back to the raw request text.
     const header = [
-      `# ${inc.number} — ${inc.briefDescription || ''}`.trim(),
+      `# ${inc.number}: ${inc.briefDescription || ''}`.trim(),
       '',
       table([
         ['Type', 'Melding'],
-        ['Aanmelder', name(inc.caller)],
+        ['Aanmelder', person(inc.caller)],
         ['Vestiging', name(inc.callerBranch)],
         ['Categorie', [name(inc.category), name(inc.subcategory)].filter(Boolean).join(' / ')],
         ['Behandelaarsgroep', name(inc.operatorGroup)],
-        ['Behandelaar', name(inc.operator)],
+        ['Behandelaar', person(inc.operator)],
         ['Status', name(inc.processingStatus)],
         ['Prioriteit', name(inc.priority)],
         ['Aangemeld', fmtDate(inc.callDate)],
@@ -204,13 +294,13 @@ async function tdExportTicket(opts = {}) {
     ]);
     const s = ch.simple || {};
     const header = [
-      `# ${ch.number} — ${ch.briefDescription || ''}`.trim(),
+      `# ${ch.number}: ${ch.briefDescription || ''}`.trim(),
       '',
       table([
         ['Type', ch.changeType === 'extensive' ? 'Uitgebreide wijziging' : 'Eenvoudige wijziging'],
-        ['Aanvrager', name(ch.requester)],
-        ['Coördinator', name(ch.coordinator)],
-        ['Uitvoerder', name(s.assignee)],
+        ['Aanvrager', person(ch.requester)],
+        ['Coördinator', person(ch.coordinator)],
+        ['Uitvoerder', person(s.assignee)],
         ['Categorie', [name(ch.category), name(ch.subcategory)].filter(Boolean).join(' / ')],
         ['Status', name(ch.status)],
         ['Impact', name(ch.impact)],
@@ -219,7 +309,7 @@ async function tdExportTicket(opts = {}) {
         ['Gesloten', fmtDate(s.closedDate)],
       ]),
     ];
-    const req = requests.map(entryText).filter(Boolean).join('\n\n---\n\n');
+    const req = requests.map(entryText).map(tidyForm).filter(Boolean).join('\n\n---\n\n');
     const sections = [];
     if (req) sections.push(`## Aanvraag\n\n${req}`);
     const t = trailSection(trail);
@@ -230,7 +320,7 @@ async function tdExportTicket(opts = {}) {
   // ---------- main ----------
   const number = options.number || findNumber();
   if (!number) {
-    return { error: 'Geen ticketnummer gevonden. Open een melding of wijziging in TOPdesk en probeer opnieuw.' };
+    return { error: 'Geen ticketnummer gevonden. Open een melding of wijziging in Topdesk en probeer opnieuw.' };
   }
   try {
     const enc = encodeURIComponent(number);
@@ -244,9 +334,8 @@ async function tdExportTicket(opts = {}) {
     if (!result) {
       return { error: `Ticket ${number} niet gevonden via de API. Mogelijk heeft je account geen API-rechten voor dit type.` };
     }
-    // Deep link only verified for incidents; changes just mention the number.
-    const link = inc && inc.id ? ` · [${number} openen in TOPdesk](${lookupLink(number)}) (alleen met TOPdesk-account)` : '';
-    const footer = `\n\n---\n_Geëxporteerd uit TOPdesk op ${fmtDate(new Date().toISOString())}${link}_`;
+    const link = ` · [${number} openen in Topdesk](${lookupLink(number)}) (alleen met Topdesk-account)`;
+    const footer = `\n\n---\n_Geëxporteerd uit Topdesk op ${fmtDate(new Date().toISOString())}${link}_`;
     result.markdown = result.markdown.trim() + footer + '\n';
     return result;
   } catch (e) {

@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "TOPdesk Markdown Export",
-  "version": "0.1.0",
-  "description": "Exporteer een TOPdesk-melding of -wijziging als nette Markdown, inclusief ingeklapte velden.",
+  "name": "Ticket Exporter for Topdesk",
+  "version": "0.7.1",
+  "description": "Exporteer een Topdesk-melding of -wijziging als nette tekst, inclusief ingeklapte velden. Niet verbonden aan Topdesk.",
   "permissions": ["activeTab", "scripting", "storage"],
   "action": {
     "default_title": "Exporteer ticket als Markdown",

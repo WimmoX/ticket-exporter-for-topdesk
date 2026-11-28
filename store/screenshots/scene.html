@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>Store screenshot</title>
+<!-- Source for the Store screenshots. Fictional data only.
+     Render: store/screenshots/render.sh  (scene=popup or scene=result via the URL hash) -->
+<link rel="stylesheet" href="../../src/popup.css">
+<style>
+  :root { color-scheme: light; }
+  html, body { margin: 0; width: 1280px; height: 800px; overflow: hidden; }
+  .popup textarea { background: #fff; color: #222; border: 1px solid #ccc; }
+  .doc a { color: #1a73e8; }
+  body { width: 1280px; padding: 0; font: 14px/1.45 system-ui, sans-serif; background: #eef2f5; color: #222; }
+  .scene { display: none; width: 1280px; height: 800px; position: relative; }
+  .on { display: block; }
+  .caption { position: absolute; left: 60px; top: 70px; width: 470px; }
+  .caption h1 { font-size: 38px; line-height: 1.15; margin: 0 0 18px; color: #0a5a75; }
+  .caption p { font-size: 19px; margin: 0 0 12px; color: #39454d; }
+  .caption ul { font-size: 17px; padding-left: 20px; color: #39454d; }
+  .caption li { margin-bottom: 6px; }
+  .popup { position: absolute; right: 70px; top: 50px; width: 480px; background: #fff; border-radius: 10px;
+           box-shadow: 0 12px 40px rgba(0,0,0,.18); padding: 12px; font: 13px/1.4 system-ui, sans-serif; }
+  .popup textarea { height: 420px; }
+  .doc { position: absolute; right: 60px; top: 40px; width: 640px; height: 720px; background: #fff;
+         box-shadow: 0 8px 30px rgba(0,0,0,.15); padding: 36px 48px; box-sizing: border-box; overflow: hidden;
+         font: 13px/1.45 Arial, sans-serif; }
+  .doc h1 { font-size: 20px; margin: 0 0 12px; }
+  .doc h2 { font-size: 16px; margin: 18px 0 8px; }
+  .doc p { margin: 0 0 8px; }
+  .doc table { margin-bottom: 8px; }
+</style>
+</head>
+<body>
+
+<div class="scene" id="popup">
+  <div class="caption">
+    <h1>Een Topdesk-ticket in één klik als nette tekst</h1>
+    <p>Ook de ingeklapte velden. Klaar om te delen met wie geen Topdesk heeft.</p>
+    <ul>
+      <li>Kopgegevens, aanvraag en volledige voortgang</li>
+      <li>Interne notities standaard weggelaten</li>
+      <li>Wachtwoorden met label gemaskeerd</li>
+      <li>Kopiëren of downloaden als .md</li>
+    </ul>
+  </div>
+  <div class="popup">
+    <header>
+      <div class="ticket-number">I2611 0042</div>
+      <div class="ticket-title">Laptop start niet op na update</div>
+    </header>
+    <fieldset>
+      <label><input type="checkbox"> Inclusief interne notities</label>
+      <label><input type="checkbox" checked> Wachtwoorden en pincodes maskeren</label>
+      <label><input type="checkbox" checked> Lange (tracking)links inkorten</label>
+      <label><input type="checkbox" checked> Bijlagen vermelden</label>
+      <label><input type="checkbox"> Nieuwste eerst</label>
+    </fieldset>
+    <textarea id="md" readonly></textarea>
+    <div class="buttons"><button>Kopiëren</button><button>Download .md</button></div>
+    <p class="muted">Gekopieerd. Plakt opgemaakt in Gmail/Docs; ⌘⇧V plakt de Markdown.</p>
+    <footer class="muted">Ticket Exporter for Topdesk · v0.7.1</footer>
+  </div>
+</div>
+
+<div class="scene" id="result">
+  <div class="caption">
+    <h1>Plakt opgemaakt in Gmail, Docs en Word</h1>
+    <p>Koppen, tabel, vet en links komen netjes mee. Liever Markdown? Plak zonder opmaak.</p>
+    <ul>
+      <li>Voortgang per moment gegroepeerd</li>
+      <li>Verwijzingen naar tickets worden links</li>
+      <li>Leest alleen, verandert niets in Topdesk</li>
+      <li>Alles blijft in je eigen browser</li>
+    </ul>
+  </div>
+  <div class="doc" id="doc"></div>
+</div>
+
+<script src="../../src/md-render.js"></script>
+<script>
+const md = `# I2611 0042: Laptop start niet op na update
+
+| Veld | Waarde |
+| --- | --- |
+| Type | Melding |
+| Aanmelder | Sanne de Vries |
+| Vestiging | Hoofdkantoor |
+| Categorie | Hardware / Laptop |
+| Behandelaarsgroep | Werkplekbeheer |
+| Behandelaar | Thomas Bakker |
+| Status | In behandeling |
+| Aangemeld | 24 november 2026 om 09:12 |
+
+## Voortgang
+
+***24 november 2026 om 09:12 · Sanne de Vries***
+
+Sinds de update van vanochtend blijft mijn laptop hangen op het opstartscherm. Ik heb hem al twee keer opnieuw opgestart.
+
+---
+
+***24 november 2026 om 09:40 · Thomas Bakker***
+
+Bekend probleem, zie ook I2611 0038. Kun je de laptop vandaag langsbrengen bij de servicebalie?
+
+*📎 foto-opstartscherm.jpg*
+
+---
+
+***24 november 2026 om 10:05 · Sanne de Vries***
+
+*✉️ E-mail: Re: I2611 0042 Laptop start niet op*
+
+Prima, ik kom om 13:00 langs.
+
+---
+_Geëxporteerd uit Topdesk op 25 november 2026 om 08:30_
+`;
+const scene = location.hash.slice(1) || 'popup';
+document.getElementById(scene).classList.add('on');
+document.getElementById('md').value = md;
+document.getElementById('doc').innerHTML = markdownToHtml(
+  md.replace('I2611 0038', '[I2611 0038](https://topdesk.example.nl/)'));
+</script>
+</body>
+</html>

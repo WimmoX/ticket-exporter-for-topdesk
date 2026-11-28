@@ -53,6 +53,14 @@ node test/link-tickets.test.js
 3. Klik **Uitgepakte extensie laden** en kies deze map.
 4. Open een melding of wijziging in Topdesk en klik op het extensie-icoon.
 
+## Publiceren in de Chrome Web Store
+
+```bash
+./scripts/build-zip.sh
+```
+
+Dit draait eerst de tests en maakt daarna `dist/ticket-exporter-for-topdesk-<versie>.zip`. Upload die in de [Developer Console](https://chrome.google.com/webstore/devconsole). Alle teksten om in te vullen staan in [store/listing.md](store/listing.md). De screenshots staan in `store/screenshots/` en maak je opnieuw met `store/screenshots/render.sh`. Verhoog bij elke nieuwe upload de versie in `manifest.json`.
+
 ## Bekende beperkingen
 
 - Wijzigingsactiviteiten worden nog niet meegenomen.
